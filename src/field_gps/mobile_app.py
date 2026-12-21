@@ -8,7 +8,7 @@ from field_gps.telemetry import format_location_payload, format_status_payload
 def request_android_location_permissions() -> bool:
     """Request fine/coarse location permissions on Android; no-op elsewhere."""
     try:
-        from android.permissions import Permission, request_permissions  # type: ignore[import-not-found]
+        from android.permissions import Permission, request_permissions
     except ImportError:
         return False
     request_permissions([Permission.ACCESS_FINE_LOCATION, Permission.ACCESS_COARSE_LOCATION])
