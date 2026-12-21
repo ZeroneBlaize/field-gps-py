@@ -1,23 +1,8 @@
-"""
-Cross-platform Kivy + Plyer GPS tracker demo with safe desktop guards,
-Android runtime permission request, and testable formatting helpers.
-"""
+"""Safe Kivy + Plyer mobile UI wrapper with desktop simulation fallback."""
 
 from __future__ import annotations
 
-from typing import Any
-
-
-def format_location_payload(payload: dict[str, Any]) -> str:
-    """Format GPS keyword payload into deterministic human-readable lines."""
-    if not payload:
-        return "No location coordinates received yet"
-    return "\n".join(f"{key}={value}" for key, value in sorted(payload.items()))
-
-
-def format_status_payload(stype: str, status: str) -> str:
-    """Format GPS provider status update cleanly."""
-    return f"type={stype}\n{status}"
+from field_gps.telemetry import format_location_payload, format_status_payload
 
 
 def request_android_location_permissions() -> bool:
@@ -61,7 +46,7 @@ BoxLayout:
 
 
 def build_app():
-    """Lazily import Kivy/Plyer so helper functions remain importable in headless CI."""
+    """Lazily import Kivy/Plyer so telemetry helpers remain importable headlessly."""
     from kivy.app import App
     from kivy.clock import mainthread
     from kivy.lang import Builder
@@ -81,21 +66,15 @@ def build_app():
                 self.gps_supported = True
             except NotImplementedError:
                 self.gps_supported = False
-                self.gps_status = "GPS is not implemented for this platform"
+                self.gps_status = "GPS hardware unavailable; use `field-gps` CLI replay mode"
             return Builder.load_string(KV_LAYOUT)
 
         def start(self, min_time: int = 1000, min_distance: int = 0) -> None:
             if not self.gps_supported:
-                self.gps_status = "GPS is not implemented for this platform"
                 return
-            try:
-                gps.start(min_time, min_distance)
-                self._tracking = True
-                self.gps_status = "GPS tracking active"
-            except NotImplementedError:
-                self.gps_supported = False
-                self._tracking = False
-                self.gps_status = "GPS is not implemented for this platform"
+            gps.start(min_time, min_distance)
+            self._tracking = True
+            self.gps_status = "GPS tracking active"
 
         def stop(self) -> None:
             if not self.gps_supported or not self._tracking:
@@ -122,7 +101,3 @@ def build_app():
                 gps.start(1000, 0)
 
     return GpsTest()
-
-
-if __name__ == "__main__":
-    build_app().run()

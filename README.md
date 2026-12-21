@@ -1,26 +1,34 @@
-# GPS Python (Kivy + Plyer)
+# field-gps-py
 
-Cross-platform GPS coordinate viewer built with **Kivy** and **Plyer**.
+Cross-platform field GPS logger and telemetry package (`pyproject.toml`, `src/field_gps/`) with **GPX 1.1**, **GeoJSON**, and **CSV** export, Haversine distance/elevation stats, desktop replay simulation, and a safe Kivy/Plyer Android wrapper.
 
-## What Was Fixed
-- **Desktop crash guard:** Disables the Start/Stop toggle and guards `start()`, `stop()`, `on_pause()`, and `on_resume()` when `plyer.gps` raises `NotImplementedError`.
-- **Android runtime permission support:** Requests `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` when running under Android.
-- **State hygiene:** `on_resume()` only restarts GPS if tracking was already active before pause.
-- **Headless testability:** Extracted pure formatting helpers and lazy Kivy imports so tests run cleanly in CI.
+![field-gps-py simulated loop and elevation profile](docs/figures/track.png)
+
+## Key Features
+- **Zero-hardware desktop replay (`field-gps`):** Generates deterministic loop tracks, prints track stats (`18` pts, `3.2601 km`, `+37.19 m / -37.19 m` elevation gain/loss), and writes `track.gpx`, `track.geojson`, and `track.csv`.
+- **Safe exports & validation:** Validates WGS84 latitude/longitude bounds and XML-escapes GPX metadata.
+- **Kivy/Plyer Android wrapper:** Requests fine/coarse Android location permissions and guards desktop platforms against `NotImplementedError` crashes.
 
 ## Quickstart
 
 ```bash
-pip install -r requirements.txt
-python main.py
+pip install -e ".[dev]"
+field-gps --points 18 --out-dir out --plot-out docs/figures/track.png --json
+
+# Optional mobile UI:
+pip install -e ".[mobile]"
+python -c "from field_gps.mobile_app import build_app; build_app().run()"
 ```
 
-## Tests
+## Verification
 
 ```bash
+ruff check src tests
+mypy src tests
 pytest -v
 ```
 
-## License
-
-MIT — see [`LICENSE`](LICENSE).
+## Docs & Contact
+- [`SECURITY.md`](SECURITY.md) · [`CREDITS.md`](CREDITS.md) · [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md)
+- Contact: [zeroneblaize+github@gmail.com](mailto:zeroneblaize+github@gmail.com)
+- License: MIT — see [`LICENSE`](LICENSE).

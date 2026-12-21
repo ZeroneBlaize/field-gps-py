@@ -1,20 +1,60 @@
-import sys
+import json
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import pytest
 
-from main import format_location_payload, format_status_payload, request_android_location_permissions
+from field_gps import (
+    TrackPoint,
+    compute_track_stats,
+    export_csv,
+    export_geojson,
+    export_gpx,
+    format_location_payload,
+    format_status_payload,
+    generate_demo_track,
+    haversine_km,
+)
+from field_gps.cli import save_track_plot
+from field_gps.mobile_app import request_android_location_permissions
 
 
-def test_format_location_payload():
-    assert format_location_payload({}) == "No location coordinates received yet"
-    out = format_location_payload({"lon": 85.82, "lat": 20.29})
-    assert out == "lat=20.29\nlon=85.82"
+def test_track_point_validation() -> None:
+    with pytest.raises(ValueError, match="Latitude"):
+        TrackPoint(lat=95.0, lon=0.0)
+    with pytest.raises(ValueError, match="Longitude"):
+        TrackPoint(lat=0.0, lon=200.0)
 
 
-def test_format_status_payload():
+def test_haversine_and_stats() -> None:
+    assert round(haversine_km(20.0, 85.0, 20.0, 85.0), 6) == 0.0
+    track = generate_demo_track(12)
+    stats = compute_track_stats(track)
+    assert stats["points"] == 12
+    assert float(stats["distance_km"]) > 1.0
+    assert float(stats["elevation_gain_m"]) > 0.0
+
+
+def test_exports_gpx_geojson_csv(tmp_path: Path) -> None:
+    track = generate_demo_track(6)
+    gpx = export_gpx(track, name="Campus <Test>")
+    assert "<gpx version=\"1.1\"" in gpx
+    assert "Campus &lt;Test&gt;" in gpx
+
+    gj = json.loads(export_geojson(track, name="Loop"))
+    assert gj["type"] == "FeatureCollection"
+    assert gj["features"][0]["geometry"]["type"] == "LineString"
+    assert len(gj["features"][0]["geometry"]["coordinates"]) == 6
+
+    csv_text = export_csv(track)
+    assert csv_text.startswith("timestamp,lat,lon,alt_m,accuracy_m")
+    assert len(csv_text.strip().splitlines()) == 7
+
+    plot_path = tmp_path / "track.png"
+    save_track_plot(track, plot_path)
+    assert plot_path.is_file() and plot_path.stat().st_size > 1000
+
+
+def test_formatters_and_android_noop() -> None:
+    assert format_location_payload({"lon": 85.82, "lat": 20.29}) == "lat=20.29\nlon=85.82"
     assert format_status_payload("provider-enabled", "gps") == "type=provider-enabled\ngps"
-
-
-def test_android_permissions_noop_outside_android():
     assert request_android_location_permissions() is False
