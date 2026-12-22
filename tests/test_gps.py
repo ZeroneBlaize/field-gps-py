@@ -16,6 +16,7 @@ from field_gps import (
 )
 from field_gps.cli import save_track_plot
 from field_gps.mobile_app import request_android_location_permissions
+from field_gps.telemetry import load_csv, load_geojson, load_gpx, load_track
 
 
 def test_track_point_validation() -> None:
@@ -58,3 +59,17 @@ def test_formatters_and_android_noop() -> None:
     assert format_location_payload({"lon": 85.82, "lat": 20.29}) == "lat=20.29\nlon=85.82"
     assert format_status_payload("provider-enabled", "gps") == "type=provider-enabled\ngps"
     assert request_android_location_permissions() is False
+
+
+def test_roundtrip_loaders_and_xxe_rejection() -> None:
+    track = generate_demo_track(5)
+    assert len(load_gpx(export_gpx(track))) == 5
+    assert len(load_geojson(export_geojson(track))) == 5
+    assert len(load_csv(export_csv(track))) == 5
+    assert len(load_track(".gpx", export_gpx(track))) == 5
+
+    with pytest.raises(ValueError, match="Unsafe XML"):
+        load_gpx('<?xml version="1.0"?><!DOCTYPE foo [<!ENTITY xxe "bad">]><gpx/>')
+
+    with pytest.raises(ValueError, match="Unsupported track format"):
+        load_track(".kml", "<kml/>")

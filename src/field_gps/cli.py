@@ -13,6 +13,7 @@ from field_gps.telemetry import (
     export_geojson,
     export_gpx,
     generate_demo_track,
+    load_track,
 )
 
 
@@ -55,7 +56,10 @@ def save_track_plot(points: list[TrackPoint], plot_out: Path) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(
-        description="Field GPS replay, stats, and GPX/GeoJSON/CSV exporter"
+        description="Field GPS track loader, analyzer, replay, and GPX/GeoJSON/CSV exporter"
+    )
+    ap.add_argument(
+        "--input", type=Path, default=None, help="Optional .gpx, .geojson, or .csv track file"
     )
     ap.add_argument("--points", type=int, default=18, help="Simulated track point count")
     ap.add_argument("--out-dir", type=Path, default=None, help="Optional export directory")
@@ -63,7 +67,11 @@ def main() -> int:
     ap.add_argument("--json", action="store_true", help="Output JSON stats summary")
     args = ap.parse_args()
 
-    track = generate_demo_track(num_points=args.points)
+    if args.input is not None:
+        raw = args.input.read_text(encoding="utf-8")
+        track = load_track(args.input.suffix, raw)
+    else:
+        track = generate_demo_track(num_points=args.points)
     stats = compute_track_stats(track)
 
     if args.out_dir is not None:

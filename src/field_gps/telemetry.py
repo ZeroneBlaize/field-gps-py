@@ -8,6 +8,7 @@ import json
 import math
 from dataclasses import dataclass
 from typing import Any
+from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape as xml_escape
 
 EARTH_RADIUS_KM = 6371.0088
@@ -145,3 +146,109 @@ def export_gpx(points: list[TrackPoint], name: str = "Field GPS Track") -> str:
         )
     lines.extend(["  </trkseg></trk>", "</gpx>"])
     return "\n".join(lines) + "\n"
+
+
+def _local_tag(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1].lower()
+
+
+def load_gpx(text: str) -> list[TrackPoint]:
+    """Parse GPX 1.1 track points safely (blocks DTD/entity expansion)."""
+    upper = text.upper()
+    if "<!DOCTYPE" in upper or "<!ENTITY" in upper:
+        raise ValueError("Unsafe XML DTD/ENTITY declaration rejected.")
+    root = ET.fromstring(text)
+    points: list[TrackPoint] = []
+    for elem in root.iter():
+        if _local_tag(elem.tag) != "trkpt":
+            continue
+        lat_raw = elem.attrib.get("lat")
+        lon_raw = elem.attrib.get("lon")
+        if lat_raw is None or lon_raw is None:
+            continue
+        alt_m = 0.0
+        ts = ""
+        for child in elem:
+            ctag = _local_tag(child.tag)
+            if ctag == "ele" and child.text:
+                alt_m = float(child.text.strip())
+            elif ctag == "time" and child.text:
+                ts = child.text.strip()
+        points.append(TrackPoint(lat=float(lat_raw), lon=float(lon_raw), alt_m=alt_m, timestamp=ts))
+    if not points:
+        raise ValueError("No <trkpt> coordinates found in GPX input.")
+    return points
+
+
+def load_csv(text: str) -> list[TrackPoint]:
+    """Parse track points from CSV with lat/lon columns (optional alt_m/timestamp/accuracy_m)."""
+    reader = csv.DictReader(io.StringIO(text.strip()))
+    points: list[TrackPoint] = []
+    for row in reader:
+        norm = {
+            k.strip().lower(): (v.strip() if v is not None else "")
+            for k, v in row.items()
+            if k
+        }
+        lat_raw = norm.get("lat") or norm.get("latitude")
+        lon_raw = norm.get("lon") or norm.get("lng") or norm.get("longitude")
+        if not lat_raw or not lon_raw:
+            continue
+        alt_raw = norm.get("alt_m") or norm.get("alt") or norm.get("elevation") or "0"
+        acc_raw = norm.get("accuracy_m") or norm.get("accuracy") or "5.0"
+        points.append(
+            TrackPoint(
+                lat=float(lat_raw),
+                lon=float(lon_raw),
+                alt_m=float(alt_raw),
+                timestamp=norm.get("timestamp") or norm.get("time") or "",
+                accuracy_m=float(acc_raw),
+            )
+        )
+    if not points:
+        raise ValueError("No valid lat/lon rows found in CSV input.")
+    return points
+
+
+def load_geojson(text: str) -> list[TrackPoint]:
+    """Parse track points from a GeoJSON FeatureCollection (LineString or Point features)."""
+    data = json.loads(text)
+    features = data.get("features", []) if isinstance(data, dict) else []
+    points: list[TrackPoint] = []
+    for feat in features:
+        geom = feat.get("geometry", {}) if isinstance(feat, dict) else {}
+        gtype = geom.get("type")
+        coords = geom.get("coordinates")
+        if gtype == "LineString" and isinstance(coords, list):
+            for c in coords:
+                if isinstance(c, list) and len(c) >= 2:
+                    points.append(
+                        TrackPoint(
+                            lat=float(c[1]),
+                            lon=float(c[0]),
+                            alt_m=float(c[2]) if len(c) >= 3 else 0.0,
+                        )
+                    )
+        elif gtype == "Point" and isinstance(coords, list) and len(coords) >= 2:
+            points.append(
+                TrackPoint(
+                    lat=float(coords[1]),
+                    lon=float(coords[0]),
+                    alt_m=float(coords[2]) if len(coords) >= 3 else 0.0,
+                )
+            )
+    if not points:
+        raise ValueError("No LineString or Point coordinates found in GeoJSON input.")
+    return points
+
+
+def load_track(path_suffix: str, text: str) -> list[TrackPoint]:
+    """Dispatch track parsing based on file suffix (.gpx, .geojson/.json, or .csv)."""
+    suf = path_suffix.lower()
+    if suf == ".gpx":
+        return load_gpx(text)
+    if suf in {".geojson", ".json"}:
+        return load_geojson(text)
+    if suf == ".csv":
+        return load_csv(text)
+    raise ValueError(f"Unsupported track format '{path_suffix}'. Use .gpx, .geojson, or .csv.")

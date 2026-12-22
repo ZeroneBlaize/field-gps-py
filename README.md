@@ -5,6 +5,7 @@ Cross-platform field GPS logger and telemetry package (`pyproject.toml`, `src/fi
 ![field-gps-py simulated loop and elevation profile](docs/figures/track.png)
 
 ## Key Features
+- **Load real tracks (`--input`):** Parse and convert existing **GPX 1.1** (with DTD/XXE rejection), **GeoJSON** (`LineString` / `Point`), and **CSV** files right from the CLI (`field-gps --input hike.gpx --out-dir out --plot-out track.png --json`).
 - **Zero-hardware desktop replay (`field-gps`):** Generates deterministic loop tracks, prints track stats (`18` pts, `3.2601 km`, `+37.19 m / -37.19 m` elevation gain/loss), and writes `track.gpx`, `track.geojson`, and `track.csv`.
 - **Safe exports & validation:** Validates WGS84 latitude/longitude bounds and XML-escapes GPX metadata.
 - **Kivy/Plyer Android wrapper:** Requests fine/coarse Android location permissions and guards desktop platforms against `NotImplementedError` crashes.
