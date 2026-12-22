@@ -18,35 +18,62 @@ from field_gps.telemetry import (
 
 
 def save_track_plot(points: list[TrackPoint], plot_out: Path) -> None:
-    """Render a side-by-side planimetric GPS loop & elevation profile PNG."""
+    """Render a planimetric GPS loop (equal aspect) & monochrome elevation profile PNG."""
+    import math
+
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.ticker import MaxNLocator
 
     stats = compute_track_stats(points)
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.2))
-    fig.patch.set_facecolor("#fafaf9")
+    fig.patch.set_facecolor("#fafafa")
+    for ax in axes:
+        ax.set_facecolor("#ffffff")
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.spines["left"].set_color("#d4d4d8")
+        ax.spines["bottom"].set_color("#d4d4d8")
 
     lons = [p.lon for p in points]
     lats = [p.lat for p in points]
     alts = [p.alt_m for p in points]
     idx = list(range(1, len(points) + 1))
+    mean_lat = sum(lats) / len(lats) if lats else 0.0
+    aspect = 1.0 / max(0.1, math.cos(math.radians(mean_lat)))
 
-    axes[0].plot(lons, lats, color="#2e6b5e", linewidth=2, marker="o", markersize=4)
-    axes[0].scatter([lons[0]], [lats[0]], color="#c85a32", s=80, zorder=5, label="Start/End")
-    axes[0].set_title(f"GPS Loop ({stats['distance_km']} km)")
+    axes[0].plot(lons, lats, color="#18181b", linewidth=2.0, marker="o", markersize=3.8)
+    axes[0].scatter(
+        [lons[0]], [lats[0]], color="#d55e00", s=85, zorder=5, edgecolor="#ffffff",
+        linewidth=1.2, label="Start / End",
+    )
+    axes[0].set_aspect(aspect, adjustable="datalim")
+    axes[0].set_title(
+        f"GPS Loop ({stats['distance_km']} km, n={stats['points']})",
+        fontsize=11,
+        fontweight="bold",
+    )
     axes[0].set_xlabel("Longitude (°E)")
     axes[0].set_ylabel("Latitude (°N)")
-    axes[0].legend(fontsize=8)
-    axes[0].grid(alpha=0.3)
+    axes[0].legend(fontsize=8, frameon=True, edgecolor="#e4e4e7")
+    axes[0].grid(color="#e4e4e7", linewidth=0.8)
+    axes[0].set_axisbelow(True)
 
-    axes[1].fill_between(idx, alts, min(alts) - 2, color="#4338ca", alpha=0.18)
-    axes[1].plot(idx, alts, color="#4338ca", linewidth=2)
-    axes[1].set_title(f"Elevation Profile (+{stats['elevation_gain_m']} m gain)")
+    # Single-variable elevation series: monochrome charcoal with light neutral shading
+    axes[1].fill_between(idx, alts, min(alts) - 2, color="#27272a", alpha=0.09)
+    axes[1].plot(idx, alts, color="#18181b", linewidth=2.0)
+    axes[1].set_title(
+        f"Elevation Profile (+{stats['elevation_gain_m']} m / -{stats['elevation_loss_m']} m)",
+        fontsize=11,
+        fontweight="bold",
+    )
     axes[1].set_xlabel("Track Point #")
     axes[1].set_ylabel("Altitude (m)")
-    axes[1].grid(alpha=0.3)
+    axes[1].xaxis.set_major_locator(MaxNLocator(integer=True))
+    axes[1].grid(color="#e4e4e7", linewidth=0.8)
+    axes[1].set_axisbelow(True)
 
     fig.tight_layout()
     plot_out.parent.mkdir(parents=True, exist_ok=True)

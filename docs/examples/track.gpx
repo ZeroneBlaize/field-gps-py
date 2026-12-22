@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="field-gps-py" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk><name>Field GPS Track</name><trkseg>
+    <trkpt lat="20.149" lon="85.6762"><ele>44.0</ele><time>2026-12-20T07:00:00Z</time></trkpt>
+    <trkpt lat="20.150626" lon="85.675849"><ele>50.27</ele><time>2026-12-20T07:02:00Z</time></trkpt>
+    <trkpt lat="20.152032" lon="85.674843"><ele>52.94</ele><time>2026-12-20T07:04:00Z</time></trkpt>
+    <trkpt lat="20.153028" lon="85.673318"><ele>50.47</ele><time>2026-12-20T07:06:00Z</time></trkpt>
+    <trkpt lat="20.153481" lon="85.67148"><ele>43.93</ele><time>2026-12-20T07:08:00Z</time></trkpt>
+    <trkpt lat="20.153328" lon="85.669577"><ele>36.45</ele><time>2026-12-20T07:10:00Z</time></trkpt>
+    <trkpt lat="20.152591" lon="85.667866"><ele>31.66</ele><time>2026-12-20T07:12:00Z</time></trkpt>
+    <trkpt lat="20.151369" lon="85.666579"><ele>31.8</ele><time>2026-12-20T07:14:00Z</time></trkpt>
+    <trkpt lat="20.149827" lon="85.665889"><ele>36.6</ele><time>2026-12-20T07:16:00Z</time></trkpt>
+    <trkpt lat="20.148173" lon="85.665889"><ele>43.47</ele><time>2026-12-20T07:18:00Z</time></trkpt>
+    <trkpt lat="20.146631" lon="85.666579"><ele>48.8</ele><time>2026-12-20T07:20:00Z</time></trkpt>
+    <trkpt lat="20.145409" lon="85.667866"><ele>49.93</ele><time>2026-12-20T07:22:00Z</time></trkpt>
+    <trkpt lat="20.144672" lon="85.669577"><ele>46.45</ele><time>2026-12-20T07:24:00Z</time></trkpt>
+    <trkpt lat="20.144519" lon="85.67148"><ele>40.44</ele><time>2026-12-20T07:26:00Z</time></trkpt>
+    <trkpt lat="20.144972" lon="85.673318"><ele>35.31</ele><time>2026-12-20T07:28:00Z</time></trkpt>
+    <trkpt lat="20.145968" lon="85.674843"><ele>34.02</ele><time>2026-12-20T07:30:00Z</time></trkpt>
+    <trkpt lat="20.147374" lon="85.675849"><ele>37.46</ele><time>2026-12-20T07:32:00Z</time></trkpt>
+    <trkpt lat="20.149" lon="85.6762"><ele>44.0</ele><time>2026-12-20T07:34:00Z</time></trkpt>
+  </trkseg></trk>
+</gpx>
